@@ -290,7 +290,7 @@ Contributions are welcome! Please feel free to submit issues and pull requests.
 ### Development Setup
 
 ```bash
-git clone https://github.com/yourusername/go-wasm-exec.git
+git clone https://github.com/Muhammad-Ayman/Go-wasm.git
 cd go-wasm-exec
 npm install
 npm test
@@ -377,7 +377,7 @@ const result = await WebAssembly.instantiateStreaming(
 
 ### Getting Help
 
-- **Issues**: [GitHub Issues](https://github.com/yourusername/go-wasm-exec/issues)
+- **Issues**: [GitHub Issues](https://github.com/Muhammad-Ayman/Go-wasm/issues)
 - **Go WASM Docs**: [Official Go WebAssembly Documentation](https://github.com/golang/go/wiki/WebAssembly)
 - **Examples**: See the `examples/` directory in this repository
 

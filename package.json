@@ -33,12 +33,12 @@
   "license": "BSD-3-Clause",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/go-wasm-exec.git"
+    "url": "git+https://github.com/Muhammad-Ayman/Go-wasm.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/go-wasm-exec/issues"
+    "url": "https://github.com/Muhammad-Ayman/Go-wasm/issues"
   },
-  "homepage": "https://github.com/yourusername/go-wasm-exec#readme",
+  "homepage": "https://github.com/Muhammad-Ayman/Go-wasm#readme",
   "engines": {
     "node": ">=16"
   }
