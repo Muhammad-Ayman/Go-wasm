@@ -1,0 +1,222 @@
+name: Publish to npm
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'index.mjs'
+      - 'index.d.ts'
+      - 'wasm_exec.js'
+      - 'browser-loader.js'
+  release:
+    types: [published]
+  workflow_dispatch:
+    # Allow manual publishing
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Run tests
+        run: npm test
+
+      - name: Validate package structure
+        run: |
+          echo "Validating package structure..."
+
+          # Check required files exist
+          required_files=("package.json" "index.mjs" "index.d.ts" "wasm_exec.js" "browser-loader.js" "README.md" "LICENSE")
+          for file in "${required_files[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "❌ Missing required file: $file"
+              exit 1
+            else
+              echo "✅ Found: $file"
+            fi
+          done
+
+          # Validate package.json
+          node -e "
+            const pkg = require('./package.json');
+            if (!pkg.name || !pkg.version || !pkg.main || !pkg.types) {
+              console.error('❌ package.json missing required fields');
+              process.exit(1);
+            }
+            console.log('✅ package.json validation passed');
+          "
+
+          # Check file sizes (basic sanity check)
+          if [ $(wc -c < wasm_exec.js) -lt 1000 ]; then
+            echo "⚠️ wasm_exec.js seems too small, might be placeholder"
+          else
+            echo "✅ wasm_exec.js size looks reasonable"
+          fi
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Check if version already published
+        id: check-version
+        run: |
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          PACKAGE_NAME=$(node -p "require('./package.json').name")
+
+          echo "Checking if $PACKAGE_NAME@$PACKAGE_VERSION is already published..."
+
+          if npm view "$PACKAGE_NAME@$PACKAGE_VERSION" version 2>/dev/null; then
+            echo "Version $PACKAGE_VERSION already exists on npm"
+            echo "should_publish=false" >> $GITHUB_OUTPUT
+          else
+            echo "Version $PACKAGE_VERSION not found on npm, proceeding with publish"
+            echo "should_publish=true" >> $GITHUB_OUTPUT
+          fi
+
+          echo "package_name=$PACKAGE_NAME" >> $GITHUB_OUTPUT
+          echo "package_version=$PACKAGE_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build package
+        if: steps.check-version.outputs.should_publish == 'true'
+        run: |
+          echo "Preparing package for publication..."
+
+          # Ensure all files are in the right place
+          ls -la
+
+          # Validate the package can be packed
+          npm pack --dry-run
+
+          echo "Package build completed successfully"
+
+      - name: Publish to npm (dry run)
+        if: steps.check-version.outputs.should_publish == 'true' && github.event_name != 'release'
+        run: |
+          echo "Running npm publish dry run..."
+          npm publish --dry-run
+          echo "Dry run completed successfully"
+
+      - name: Publish to npm
+        if: steps.check-version.outputs.should_publish == 'true' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
+        run: |
+          echo "Publishing ${{ steps.check-version.outputs.package_name }}@${{ steps.check-version.outputs.package_version }} to npm..."
+          npm publish
+          echo "Package published successfully!"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Verify publication
+        if: steps.check-version.outputs.should_publish == 'true' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
+        run: |
+          echo "Verifying publication..."
+          sleep 30  # Wait for npm to propagate
+
+          PACKAGE_NAME="${{ steps.check-version.outputs.package_name }}"
+          PACKAGE_VERSION="${{ steps.check-version.outputs.package_version }}"
+
+          if npm view "$PACKAGE_NAME@$PACKAGE_VERSION" version; then
+            echo "✅ Package successfully published and available on npm"
+            
+            # Test CDN availability (jsDelivr)
+            echo "Testing CDN availability..."
+            sleep 60  # Wait for CDN to sync
+            
+            CDN_URLS=(
+              "https://cdn.jsdelivr.net/npm/$PACKAGE_NAME@$PACKAGE_VERSION/package.json"
+              "https://cdn.jsdelivr.net/npm/$PACKAGE_NAME@$PACKAGE_VERSION/index.mjs"
+              "https://cdn.jsdelivr.net/npm/$PACKAGE_NAME@$PACKAGE_VERSION/wasm_exec.js"
+              "https://cdn.jsdelivr.net/npm/$PACKAGE_NAME@$PACKAGE_VERSION/browser-loader.js"
+            )
+            
+            for url in "${CDN_URLS[@]}"; do
+              if curl -f -s "$url" > /dev/null; then
+                echo "✅ Available: $url"
+              else
+                echo "⚠️ Not yet available: $url (may take a few minutes)"
+              fi
+            done
+            
+          else
+            echo "❌ Package publication verification failed"
+            exit 1
+          fi
+
+      - name: Create GitHub Release (if not already a release event)
+        if: steps.check-version.outputs.should_publish == 'true' && github.event_name != 'release' && (github.event_name == 'workflow_dispatch')
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v${{ steps.check-version.outputs.package_version }}
+          release_name: Release v${{ steps.check-version.outputs.package_version }}
+          body: |
+            ## 🚀 Release v${{ steps.check-version.outputs.package_version }}
+
+            This release has been automatically published to npm.
+
+            ### 📦 Installation
+            ```bash
+            npm install ${{ steps.check-version.outputs.package_name }}
+            ```
+
+            ### 🌐 CDN Usage
+            ```html
+            <!-- Script tag -->
+            <script src="https://cdn.jsdelivr.net/npm/${{ steps.check-version.outputs.package_name }}@${{ steps.check-version.outputs.package_version }}/browser-loader.js"></script>
+
+            <!-- ES Module -->
+            <script type="module">
+              import { instantiateAndRunWasm } from 'https://cdn.jsdelivr.net/npm/${{ steps.check-version.outputs.package_name }}@${{ steps.check-version.outputs.package_version }}/index.mjs';
+            </script>
+            ```
+
+            ### 📋 Changes
+            See the commit history for detailed changes in this release.
+          draft: false
+          prerelease: false
+
+      - name: Output summary
+        run: |
+          PACKAGE_NAME="${{ steps.check-version.outputs.package_name }}"
+          PACKAGE_VERSION="${{ steps.check-version.outputs.package_version }}"
+
+          if [ "${{ steps.check-version.outputs.should_publish }}" == "true" ]; then
+            echo "✅ Publication workflow completed"
+            echo "📦 Package: $PACKAGE_NAME@$PACKAGE_VERSION"
+            echo "🌐 npm: https://www.npmjs.com/package/$PACKAGE_NAME"
+            echo "🔗 jsDelivr: https://cdn.jsdelivr.net/npm/$PACKAGE_NAME@$PACKAGE_VERSION/"
+          else
+            echo "ℹ️ Version $PACKAGE_VERSION already published, skipping"
+          fi

@@ -1,0 +1,45 @@
+{
+  "name": "go-wasm-exec",
+  "version": "1.0.0",
+  "description": "Go's official WebAssembly runtime (wasm_exec.js) packaged for npm with convenience wrappers",
+  "main": "index.mjs",
+  "module": "index.mjs",
+  "types": "index.d.ts",
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "wasm_exec.js",
+    "browser-loader.js",
+    "README.md",
+    "LICENSE",
+    "examples/"
+  ],
+  "scripts": {
+    "test": "node test/smoke-test.mjs",
+    "lint": "echo 'Add linting here'",
+    "prepare": "echo 'Package prepared for publishing'"
+  },
+  "keywords": [
+    "wasm",
+    "webassembly",
+    "golang",
+    "go",
+    "wasm_exec",
+    "browser",
+    "cdn",
+    "jsdelivr"
+  ],
+  "author": "Go Authors (original wasm_exec.js), Package by Community",
+  "license": "BSD-3-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourusername/go-wasm-exec.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/go-wasm-exec/issues"
+  },
+  "homepage": "https://github.com/yourusername/go-wasm-exec#readme",
+  "engines": {
+    "node": ">=16"
+  }
+}

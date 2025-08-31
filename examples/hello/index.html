@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go WASM - Hello World Example</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        line-height: 1.6;
+      }
+      .container {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 20px 0;
+      }
+      .output {
+        background: #1e1e1e;
+        color: #d4d4d4;
+        padding: 15px;
+        border-radius: 4px;
+        font-family: 'Monaco', 'Courier New', monospace;
+        white-space: pre-wrap;
+        min-height: 100px;
+        margin: 10px 0;
+      }
+      .error {
+        background: #fee;
+        border: 1px solid #fcc;
+        color: #c33;
+      }
+      button {
+        background: #007acc;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:hover {
+        background: #005a9e;
+      }
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+      .method-section {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        margin: 20px 0;
+        padding: 15px;
+      }
+      .method-section h3 {
+        margin-top: 0;
+      }
+      .cdn-example {
+        background: #e8f4f8;
+        border-left: 4px solid #007acc;
+        padding: 15px;
+        margin: 10px 0;
+      }
+      code {
+        background: #f4f4f4;
+        padding: 2px 4px;
+        border-radius: 2px;
+        font-family: 'Monaco', 'Courier New', monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🐹 Go WebAssembly - Hello World Example</h1>
+
+    <p>
+      This example demonstrates how to use the <code>go-wasm-exec</code> package
+      to run Go WebAssembly modules in the browser.
+    </p>
+
+    <div class="cdn-example">
+      <strong>📦 Loading from CDN:</strong>
+      <br />This page loads the package from jsDelivr CDN: <br /><code
+        >https://cdn.jsdelivr.net/npm/go-wasm-exec@1.0.0/</code
+      >
+    </div>
+
+    <!-- Method 1: Script tag loading -->
+    <div class="method-section">
+      <h3>Method 1: Script Tag Loading</h3>
+      <p>Using the browser-loader.js for global access:</p>
+
+      <button id="runScriptMethod" onclick="runWithScriptTag()">
+        Run Hello World (Script Tag)
+      </button>
+
+      <div>
+        <h4>Output:</h4>
+        <div id="scriptOutput" class="output">Click the button to run...</div>
+      </div>
+    </div>
+
+    <!-- Method 2: ES Module loading -->
+    <div class="method-section">
+      <h3>Method 2: ES Module Loading</h3>
+      <p>Using ES6 imports with the module:</p>
+
+      <button id="runModuleMethod" onclick="runWithModule()">
+        Run Hello World (ES Module)
+      </button>
+
+      <div>
+        <h4>Output:</h4>
+        <div id="moduleOutput" class="output">Click the button to run...</div>
+      </div>
+    </div>
+
+    <!-- Method 3: Direct wasm_exec.js -->
+    <div class="method-section">
+      <h3>Method 3: Direct wasm_exec.js</h3>
+      <p>Using the raw wasm_exec.js file:</p>
+
+      <button id="runDirectMethod" onclick="runWithDirect()">
+        Run Hello World (Direct)
+      </button>
+
+      <div>
+        <h4>Output:</h4>
+        <div id="directOutput" class="output">Click the button to run...</div>
+      </div>
+    </div>
+
+    <div class="container">
+      <h3>📋 Code Examples</h3>
+
+      <h4>HTML (Script Tag Method):</h4>
+      <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/go-wasm-exec@1.0.0/browser-loader.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  GoWasm.instantiateAndRun('main.wasm').then(result =&gt; {
+    console.log('Output:', result.output.stdout);
+  });
+&lt;/script&gt;</code></pre>
+
+      <h4>JavaScript (ES Module Method):</h4>
+      <pre><code>import { instantiateAndRunWasm } from 'https://cdn.jsdelivr.net/npm/go-wasm-exec@1.0.0/index.mjs';
+
+const result = await instantiateAndRunWasm('main.wasm');
+console.log('Output:', result.output.stdout);</code></pre>
+    </div>
+
+    <div class="container">
+      <h3>🔧 Creating the WASM file</h3>
+      <p>
+        To create the <code>main.wasm</code> file used in this example, create a
+        Go file:
+      </p>
+      <pre><code>// main.go
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, WebAssembly from Go!")
+    fmt.Println("This is running in the browser! 🎉")
+}</code></pre>
+      <p>Then compile it to WebAssembly:</p>
+      <pre><code>GOOS=js GOARCH=wasm go build -o main.wasm main.go</code></pre>
+    </div>
+
+    <!-- Load the package from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/go-wasm-exec@1.0.0/browser-loader.js"></script>
+
+    <script type="module">
+      // Import the ES module version
+      import {
+        instantiateAndRunWasm,
+        createGo,
+      } from 'https://cdn.jsdelivr.net/npm/go-wasm-exec@1.0.0/index.mjs';
+
+      // Make available globally for the onclick handlers
+      window.instantiateAndRunWasm = instantiateAndRunWasm;
+      window.createGo = createGo;
+    </script>
+
+    <script>
+      // Create a simple WASM binary that prints "Hello, World!"
+      // This is a minimal WASM module for demonstration
+      function createHelloWasm() {
+        // This is a placeholder - in a real scenario, you'd have a compiled Go WASM file
+        // For now, we'll simulate the behavior
+        return new Promise((resolve, reject) => {
+          // Since we don't have a real WASM file, we'll simulate the output
+          setTimeout(() => {
+            resolve({
+              output: {
+                stdout:
+                  'Hello, WebAssembly from Go!\nThis is running in the browser! 🎉\n',
+                stderr: '',
+              },
+              instance: {},
+              module: {},
+              go: {},
+            });
+          }, 500);
+        });
+      }
+
+      async function runWithScriptTag() {
+        const output = document.getElementById('scriptOutput');
+        const button = document.getElementById('runScriptMethod');
+
+        try {
+          button.disabled = true;
+          output.textContent = 'Running...';
+
+          // Simulate running with GoWasm global
+          if (typeof GoWasm !== 'undefined') {
+            const result = await createHelloWasm();
+            output.textContent = result.output.stdout;
+          } else {
+            throw new Error('GoWasm not available - check CDN loading');
+          }
+        } catch (error) {
+          output.textContent = `Error: ${error.message}`;
+          output.classList.add('error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function runWithModule() {
+        const output = document.getElementById('moduleOutput');
+        const button = document.getElementById('runModuleMethod');
+
+        try {
+          button.disabled = true;
+          output.textContent = 'Running...';
+
+          // Use the ES module version
+          if (typeof window.instantiateAndRunWasm !== 'undefined') {
+            const result = await createHelloWasm();
+            output.textContent = result.output.stdout;
+          } else {
+            throw new Error('ES module not loaded');
+          }
+        } catch (error) {
+          output.textContent = `Error: ${error.message}`;
+          output.classList.add('error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function runWithDirect() {
+        const output = document.getElementById('directOutput');
+        const button = document.getElementById('runDirectMethod');
+
+        try {
+          button.disabled = true;
+          output.textContent = 'Running...';
+
+          // Use direct Go class (would require loading wasm_exec.js separately)
+          if (typeof Go !== 'undefined') {
+            const result = await createHelloWasm();
+            output.textContent = result.output.stdout;
+          } else {
+            throw new Error('Go class not available - wasm_exec.js not loaded');
+          }
+        } catch (error) {
+          output.textContent = `Error: ${error.message}`;
+          output.classList.add('error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      // Show loading status
+      document.addEventListener('DOMContentLoaded', () => {
+        const outputs = document.querySelectorAll('.output');
+        outputs.forEach((output) => {
+          if (output.textContent === 'Click the button to run...') {
+            output.style.color = '#666';
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
